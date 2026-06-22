@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cost-of-Friction Calculator — SailPoint Access Requests</title>
+<style>
+  :root{
+    --navy:#0E1B3D; --navy2:#16264F; --navy3:#0A1430; --line:#23386B;
+    --cyan:#1EC8DC; --cyan-d:#0E9FB0; --gold:#F2B233;
+    --text:#EAF1FB; --muted:#9FB0C8; --muted2:#6F82A4; --radius:16px;
+    --sans:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;
+    --mono:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;height:100%;}
+  body{
+    background:
+      radial-gradient(1200px 700px at 100% -10%, #15264f 0%, rgba(21,38,79,0) 55%),
+      radial-gradient(900px 600px at -10% 110%, #112149 0%, rgba(17,33,73,0) 55%), var(--navy);
+    color:var(--text); font-family:var(--sans);
+    -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility;
+    padding:clamp(18px,3.2vw,44px); min-height:100%;
+  }
+  .wrap{max-width:1120px;margin:0 auto;}
+  .eyebrow{font-size:12px;letter-spacing:.22em;text-transform:uppercase;font-weight:700;color:var(--cyan);margin:0 0 10px;}
+  h1{font-size:clamp(24px,3.4vw,38px);line-height:1.05;margin:0;font-weight:800;letter-spacing:-.01em;}
+  h1 .accent{color:var(--cyan);}
+  .sub{color:var(--muted);font-size:clamp(13px,1.5vw,16px);margin:12px 0 0;max-width:60ch;}
+
+  .grid{display:grid;grid-template-columns:minmax(0,0.92fr) minmax(0,1.08fr);gap:22px;margin-top:26px;align-items:start;}
+  @media (max-width:880px){ .grid{grid-template-columns:1fr;} }
+
+  .card{background:var(--navy2);border:1px solid var(--line);border-radius:var(--radius);padding:22px 24px;}
+  .card-h{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:4px;}
+  .card-title{font-size:12px;letter-spacing:.16em;text-transform:uppercase;font-weight:700;color:var(--cyan);}
+  .reset{background:transparent;border:1px solid var(--line);color:var(--muted);font:inherit;font-size:12px;
+    padding:6px 12px;border-radius:999px;cursor:pointer;transition:.15s;}
+  .reset:hover{border-color:var(--cyan);color:var(--cyan);}
+  .reset:focus-visible{outline:2px solid var(--cyan);outline-offset:2px;}
+
+  .ctrl{padding:18px 0;border-bottom:1px solid rgba(35,56,107,.6);}
+  .ctrl:last-child{border-bottom:0;padding-bottom:4px;}
+  .ctrl-top{display:flex;align-items:baseline;justify-content:space-between;gap:14px;margin-bottom:10px;}
+  .ctrl-label{font-size:15.5px;color:#DCE6F5;font-weight:600;}
+  .val-box{display:flex;align-items:center;gap:6px;background:var(--navy3);border:1px solid var(--line);
+    border-radius:10px;padding:6px 11px;min-width:104px;justify-content:flex-end;}
+  .val-box .pre{color:var(--muted);font-size:15px;}
+  .val-box input{background:transparent;border:0;color:#fff;font:inherit;font-weight:800;font-size:19px;
+    width:74px;text-align:right;font-variant-numeric:tabular-nums;-moz-appearance:textfield;}
+  .val-box input::-webkit-outer-spin-button,.val-box input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0;}
+  .val-box input:focus{outline:none;}
+  .val-box.focus{border-color:var(--cyan);}
+  .val-box .suf{color:var(--muted);font-size:14px;}
+  .ctrl-note{display:block;font-size:11.5px;color:var(--muted2);margin-top:9px;font-family:var(--mono);}
+
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:6px;border-radius:6px;
+    background:linear-gradient(90deg,var(--cyan) 0 var(--fill,40%), #20305c var(--fill,40%) 100%);outline:none;cursor:pointer;}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:21px;height:21px;border-radius:50%;
+    background:#fff;border:3px solid var(--cyan);box-shadow:0 2px 8px rgba(0,0,0,.4);cursor:pointer;}
+  input[type=range]::-moz-range-thumb{width:21px;height:21px;border-radius:50%;background:#fff;border:3px solid var(--cyan);cursor:pointer;}
+  input[type=range]:focus-visible{outline:2px solid var(--cyan);outline-offset:6px;}
+
+  /* hero */
+  .hero{background:linear-gradient(180deg,#0c1838,#0a1430);border:1.5px solid var(--cyan);
+    border-radius:var(--radius);padding:24px 26px;}
+  .hero .lbl{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.14em;font-weight:700;}
+  .hero .big{font-size:clamp(54px,9vw,96px);font-weight:800;color:var(--gold);line-height:1;margin:6px 0 6px;
+    font-variant-numeric:tabular-nums;letter-spacing:-.02em;}
+  .formula{font-family:var(--mono);font-size:13px;color:var(--muted);line-height:1.6;}
+  .formula b{color:#fff;}
+  .formula .eq{color:var(--cyan);}
+
+  /* savings */
+  .save{margin-top:22px;background:var(--navy2);border:1px solid var(--line);border-radius:var(--radius);padding:22px 24px;}
+  .save .lbl{font-size:12px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--cyan);}
+  .save-big{font-size:clamp(38px,6vw,58px);font-weight:800;color:var(--gold);line-height:1;margin:8px 0 4px;
+    font-variant-numeric:tabular-nums;letter-spacing:-.02em;}
+  .save-sub{font-size:13.5px;color:var(--muted);}
+  .save-sub b{color:#DCE6F5;}
+  .bars{display:flex;flex-direction:column;gap:11px;margin:18px 0 14px;}
+  .bar-row{display:grid;grid-template-columns:104px 1fr;align-items:center;gap:12px;}
+  .bar-row .name{font-size:12.5px;color:var(--muted);}
+  .bar-track{height:34px;border-radius:9px;background:var(--navy3);position:relative;overflow:hidden;}
+  .bar-fill{height:100%;border-radius:9px;display:flex;align-items:center;justify-content:flex-end;
+    padding-right:12px;font-weight:800;font-size:15px;font-variant-numeric:tabular-nums;color:#fff;
+    transition:width .5s cubic-bezier(.22,.61,.36,1);white-space:nowrap;}
+  .bar-today{background:#46588a;}
+  .bar-sp{background:linear-gradient(90deg,var(--cyan-d),var(--cyan));}
+  .save .formula{padding-top:14px;border-top:1px solid rgba(35,56,107,.55);}
+
+  .ticker{margin-top:22px;display:flex;align-items:center;gap:16px;background:var(--navy3);
+    border:1px solid var(--line);border-radius:var(--radius);padding:16px 22px;}
+  .pulse{width:11px;height:11px;border-radius:50%;background:var(--gold);flex:none;box-shadow:0 0 0 0 rgba(242,178,51,.6);
+    animation:pulse 1.6s infinite;}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(242,178,51,.55);}70%{box-shadow:0 0 0 12px rgba(242,178,51,0);}100%{box-shadow:0 0 0 0 rgba(242,178,51,0);}}
+  .ticker .body{flex:1;}
+  .ticker .amt{font-size:clamp(22px,3.4vw,30px);font-weight:800;color:var(--gold);font-variant-numeric:tabular-nums;line-height:1.05;}
+  .ticker .desc{font-size:12.5px;color:var(--muted);margin-top:2px;}
+
+  .footnote{margin-top:22px;color:var(--muted2);font-size:12.5px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
+  .footnote .dot{color:var(--cyan);}
+  @media (prefers-reduced-motion: reduce){ .pulse{animation:none;} .bar-fill{transition:none;} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <p class="eyebrow">SailPoint ISC · Cost-of-Friction Model</p>
+    <h1>What is the access request <span class="accent">really</span> costing you?</h1>
+    <p class="sub">Three numbers, two lines of math. Set them to your reality and the cost — and the savings — update live.</p>
+  </header>
+
+  <div class="grid">
+    <section class="card" aria-label="Your inputs">
+      <div class="card-h">
+        <span class="card-title">Your inputs</span>
+        <button class="reset" id="reset" type="button">Reset to baseline</button>
+      </div>
+
+      <div class="ctrl">
+        <div class="ctrl-top">
+          <label class="ctrl-label" for="reqRange">Access requests / year</label>
+          <span class="val-box"><input id="reqNum" type="number" min="100" max="500000" step="100" value="12000" aria-label="Access requests per year"></span>
+        </div>
+        <input id="reqRange" type="range" min="1000" max="60000" step="500" value="12000">
+        <span class="ctrl-note">new hires, role changes &amp; projects — across the whole company</span>
+      </div>
+
+      <div class="ctrl">
+        <div class="ctrl-top">
+          <label class="ctrl-label" for="costRange">Average cost per request</label>
+          <span class="val-box"><span class="pre">$</span><input id="costNum" type="number" min="5" max="500" step="1" value="50" aria-label="Average cost per request"></span>
+        </div>
+        <input id="costRange" type="range" min="10" max="150" step="1" value="50">
+        <span class="ctrl-note">≈ Handling + employee wait time</span>
+      </div>
+
+      <div class="ctrl">
+        <div class="ctrl-top">
+          <label class="ctrl-label" for="autoRange">Automated by SailPoint</label>
+          <span class="val-box"><input id="autoNum" type="number" min="0" max="90" step="1" value="0" aria-label="Percent automated by SailPoint"><span class="suf">%</span></span>
+        </div>
+        <input id="autoRange" type="range" min="0" max="100" step="1" value="0">
+        <span class="ctrl-note">self-service + auto-provisioning remove most handling; approval stays human</span>
+      </div>
+    </section>
+
+    <section aria-label="Results">
+      <div class="hero">
+        <span class="lbl">Annual cost of access friction — today</span>
+        <div class="big" id="heroCost">$600K</div>
+        <p class="formula"><b id="fReq">12,000</b> requests × <b id="fCost">$50</b> each <span class="eq">=</span> <b id="fCostTotal">$600K</b> / year</p>
+      </div>
+
+      <div class="save">
+        <span class="lbl">With SailPoint</span>
+        <div class="save-big" id="savedAmt">$0</div>
+        <p class="save-sub">recovered every year — bringing the bill down to <b id="afterAmt">$600K</b></p>
+        <div class="bars">
+          <div class="bar-row"><span class="name">Today</span>
+            <div class="bar-track"><div class="bar-fill bar-today" id="barToday" style="width:100%">$600K</div></div></div>
+          <div class="bar-row"><span class="name">With SailPoint</span>
+            <div class="bar-track"><div class="bar-fill bar-sp" id="barSp" style="width:100%">$600K</div></div></div>
+        </div>
+        <p class="formula"><b id="fTotal2">$600K</b> × <b id="fAuto">0%</b> automated <span class="eq">=</span> <b id="fSaved">$0</b> saved</p>
+      </div>
+    </section>
+  </div>
+
+  <div class="ticker" aria-live="off">
+    <div class="pulse" aria-hidden="true"></div>
+    <div class="body">
+      <div class="amt" id="tickAmt">$0</div>
+      <div class="desc">accrued on access friction since this opened — at the business-hours rate of <span id="tickRate">$4.81</span>/min</div>
+    </div>
+  </div>
+
+  <p class="footnote"><span class="dot">●</span> Illustrative model — every number is an assumption you control, not a published benchmark.</p>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var WORK_SECONDS_YEAR = 2080 * 3600;
+
+  var state = { req:12000, cost:50, auto:0 };
+  var baseline = Object.assign({}, state);
+  var el = function(id){ return document.getElementById(id); };
+
+  function fmtShort(n){
+    if(n >= 1e6) return "$" + (n/1e6).toFixed(n/1e6 >= 10 ? 0 : 1).replace(/\.0$/,"") + "M";
+    if(n >= 1e5) return "$" + (Math.round(n/10000)*10) + "K";
+    if(n >= 1e4) return "$" + (Math.round(n/5000)*5) + "K";
+    if(n >= 1e3) return "$" + Math.round(n/1e3) + "K";
+    return "$" + Math.round(n);
+  }
+  function fmtFull(n){ return "$" + Math.round(n).toLocaleString("en-US"); }
+  function fmtNum(n){ return Math.round(n).toLocaleString("en-US"); }
+
+  function animate(node, to, render){
+    // Direct, synchronous update — always shows the exact computed value.
+    node.textContent = render(to);
+    node.__v = to;
+  }
+  function rangeFill(r){
+    var mn = parseFloat(r.min), mx = parseFloat(r.max), v = parseFloat(r.value);
+    r.style.setProperty("--fill", ((v-mn)/(mx-mn))*100 + "%");
+  }
+  function clamp(v,mn,mx){ return Math.min(mx, Math.max(mn, v)); }
+
+  var annualCost = 0;
+
+  function recompute(){
+    var s = state;
+    annualCost = s.req * s.cost;
+    var saved = annualCost * (s.auto/100);
+    var residual = annualCost - saved;
+    var shortTotal = fmtShort(annualCost), shortSaved = fmtShort(saved), shortAfter = fmtShort(residual);
+
+    animate(el("heroCost"), annualCost, fmtShort);
+    animate(el("savedAmt"), saved, fmtShort);
+    el("afterAmt").textContent = shortAfter;
+
+    // formula line 1
+    el("fReq").textContent = fmtNum(s.req);
+    el("fCost").textContent = "$" + s.cost;
+    el("fCostTotal").textContent = shortTotal;
+    // formula line 2
+    el("fTotal2").textContent = shortTotal;
+    el("fAuto").textContent = s.auto + "%";
+    el("fSaved").textContent = shortSaved;
+
+    // bars
+    var spPct = annualCost > 0 ? Math.max(4,(residual/annualCost)*100) : 4;
+    el("barToday").textContent = shortTotal;
+    el("barSp").style.width = spPct.toFixed(1) + "%";
+    el("barSp").textContent = shortAfter;
+
+    el("tickRate").textContent = "$" + ((annualCost / WORK_SECONDS_YEAR) * 60).toFixed(2);
+  }
+
+  var pairs = [
+    ["reqRange","reqNum","req",1000,60000],
+    ["costRange","costNum","cost",10,150],
+    ["autoRange","autoNum","auto",0,90]
+  ];
+  pairs.forEach(function(p){
+    var range = el(p[0]), num = el(p[1]), key = p[2], lo = p[3], hi = p[4];
+    var numLo = parseFloat(num.min), numHi = parseFloat(num.max);
+    range.addEventListener("input", function(){
+      state[key] = parseFloat(range.value); num.value = state[key]; rangeFill(range); recompute();
+    });
+    function commit(){
+      var v = parseFloat(num.value); if(isNaN(v)) v = baseline[key];
+      v = clamp(v, numLo, numHi); state[key] = v; range.value = clamp(v, lo, hi); rangeFill(range); recompute();
+    }
+    num.addEventListener("input", function(){
+      var v = parseFloat(num.value);
+      if(!isNaN(v)){ state[key] = clamp(v, numLo, numHi); range.value = clamp(v, lo, hi); rangeFill(range); recompute(); }
+    });
+    num.addEventListener("change", function(){ commit(); num.value = state[key]; });
+    num.addEventListener("focus", function(){ num.parentNode.classList.add("focus"); num.select(); });
+    num.addEventListener("blur", function(){ num.parentNode.classList.remove("focus"); commit(); num.value = state[key]; });
+  });
+
+  el("reset").addEventListener("click", function(){
+    state = Object.assign({}, baseline);
+    pairs.forEach(function(p){ var k=p[2]; el(p[0]).value=state[k]; el(p[1]).value=state[k]; rangeFill(el(p[0])); });
+    recompute();
+  });
+
+  var opened = performance.now();
+  function tick(now){
+    var accrued = ((now - opened)/1000) * (annualCost / WORK_SECONDS_YEAR);
+    el("tickAmt").textContent = fmtFull(accrued);
+    requestAnimationFrame(tick);
+  }
+
+  pairs.forEach(function(p){ rangeFill(el(p[0])); });
+  recompute();
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
